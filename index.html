@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -11,159 +10,67 @@ body{margin:0;background:#f3f5f9;color:#202938;font-family:Arial,"Microsoft YaHe
 .container{max-width:480px;margin:20px auto}
 .header{margin-bottom:22px}
 .header h2{margin:0 0 8px;font-size:24px}
-.header p{color:#778195;font-size:13px}
+.header p{color:#778195;font-size:13px;line-height:1.6}
 .panel{background:white;padding:20px;border-radius:16px;margin-bottom:16px;box-shadow:0 4px 18px #18243b0a}
 label{display:block;font-size:14px;font-weight:600;margin:15px 0 8px}
 input{width:100%;padding:14px;border:1px solid #dce1e9;border-radius:9px;font-size:15px;outline:none}
 input:focus{border-color:#3978e8}
-button{width:100%;padding:15px;border:0;border-radius:10px;background:#2869df;color:white;font-size:16px;font-weight:600;margin-top:20px}
+button{width:100%;;padding:15px;border:0;border-radius:10px;background:#2869df;color:white;font-size:16px;font-weight:600;margin-top:20px}
 button:disabled{opacity:.55}
 .note{font-size:12px;color:#8993a3;line-height:1.7}
-#message{font-size:14px;line-height:1.7;white-space:pre-wrap;margin-top:14px}
-.result{display:none}
-.cardbox{background:#f5f7fb;padding:14px;border-radius:10px;margin-top:12px;overflow-wrap:anywhere}
-.cardbox strong{display:block;font-size:12px;color:#758096;margin-bottom:7px}
-.cardbox span{font-size:16px;font-weight:600}
-.copy{background:#e8efff;color:#245dc5;margin-top:10px;padding:11px;font-size:14px}
-.footer{text-align:center;color:#9aa3b2;font-size:12px;margin:20px}
+#message{white-space:pre-wrap;line-height:1.7;font-size:14px;margin-top:14px}
+.cardbox{background:#f7f9fc;border:1px solid #e4e9f1;border-radius:10px;padding:14px;margin-top:12px;display:flex;flex-direction:column;gap:9px;overflow-wrap:anywhere}
+.cardbox strong{font-size:14px}.cardbox span{font-size:15px;user-select:text}
+button.copy{margin-top:2px;padding:11px;background:#e8efff;color:#245bc0;font-size:14px}
 </style>
 </head>
 <body>
 <div class="container">
-  <div class="header">
-    <h2>闲鱼卡密管理后台</h2>
-    <p>订单确认 · 自动分配 · 手动复制发货</p>
-  </div>
-
+  <div class="header"><h2>闲鱼卡密管理后台</h2><p>人工确认收款后，输入订单号分配卡密。请核对订单后再操作。</p></div>
   <div class="panel">
-    <label>管理员密钥</label>
-    <input id="adminKey" type="password" placeholder="输入 ADMIN_API_KEY" autocomplete="off">
-
-    <label>闲鱼订单号</label>
-    <input id="orderNo" type="text" placeholder="请输入系统订单号">
-
+    <label for="adminKey">管理员密钥</label>
+    <input id="adminKey" type="password" autocomplete="off" placeholder="输入管理员密钥">
+    <label for="orderNo">订单号</label>
+    <input id="orderNo" type="text" autocomplete="off" placeholder="例如：XY-订单号">
     <button id="submitBtn" onclick="submitOrder()">确认收款并分配卡密</button>
-
-    <div id="message"></div>
-    <p class="note">请先在闲鱼确认实际收到款项，再操作本页面。管理员密钥不会保存在本网页中。</p>
+    <div id="message" role="status"></div>
   </div>
-
-  <div class="panel result" id="result">
-    <h3>卡密分配结果</h3>
-    <div id="cards"></div>
-  </div>
-
-  <div class="footer">闲鱼卡密管理系统</div>
+  <div class="panel" id="result" style="display:none"><strong>分配结果</strong><div id="cards"></div></div>
+  <p class="note">安全提示：不要把管理员密钥发送给任何人。分配成功后，请人工核对并将卡密发送给买家。</p>
 </div>
-
 <script>
-const FUNCTION_URL = "请替换为你的Supabase函数完整URL";
-const SUPABASE_ANON_KEY = "请替换为你的Supabase公开Anon Key";
+const FUNCTION_URL = "https://qtarbikudvqyxcmvfacv.supabase.co/functions/v1/deliver-card";
+const SUPABASE_ANON_KEY = "sb_publishable_oiAOdPD2ms3tJGvtOIbujA_GCfxTWM7";
 
 async function submitOrder(){
-  const key = document.getElementById("adminKey").value.trim();
-  const orderNo = document.getElementById("orderNo").value.trim();
-  const message = document.getElementById("message");
-  const button = document.getElementById("submitBtn");
-  const resultBox = document.getElementById("result");
-  const cardsBox = document.getElementById("cards");
-
-  if(!key || !orderNo){
-    message.textContent = "请填写管理员密钥和订单号。";
-    return;
-  }
-
-  if(FUNCTION_URL.startsWith("请替换") ||
-     SUPABASE_ANON_KEY.startsWith("请替换")){
-    message.textContent = "网页接口配置尚未完成。";
-    return;
-  }
-
-  button.disabled = true;
-  message.textContent = "正在处理订单，请稍候……";
-  resultBox.style.display = "none";
-  cardsBox.replaceChildren();
-
+  const key=document.getElementById("adminKey").value.trim();
+  const orderNo=document.getElementById("orderNo").value.trim();
+  const message=document.getElementById("message");
+  const button=document.getElementById("submitBtn");
+  const resultBox=document.getElementById("result");
+  const cardsBox=document.getElementById("cards");
+  if(!key||!orderNo){message.textContent="请填写管理员密钥和订单号。";return;}
+  button.disabled=true;message.textContent="正在处理订单，请稍候……";resultBox.style.display="none";cardsBox.replaceChildren();
   try{
-    const response = await fetch(FUNCTION_URL,{
-      method:"POST",
-      headers:{
-        "Content-Type":"application/json",
-        "apikey":SUPABASE_ANON_KEY,
-        "Authorization":"Bearer "+SUPABASE_ANON_KEY,
-        "x-admin-key":key
-      },
-      body:JSON.stringify({order_no:orderNo})
-    });
-
-    const data = await response.json();
-
-    if(!response.ok || data.ok === false){
-      throw new Error(data.error || "订单处理失败");
-    }
-
-    message.textContent =
-      "处理成功！订单状态："+(data.status || "未知")+
-      "\n订单号："+(data.order_no || orderNo)+
-      "\n重复处理："+(data.already_processed ? "是" : "否");
-
-    (data.cards || []).forEach((card,index)=>{
-      const box = document.createElement("div");
-      box.className = "cardbox";
-
-      const codeLabel = document.createElement("strong");
-      codeLabel.textContent = "卡密 "+(index+1);
-
-      const code = document.createElement("span");
-      code.textContent = card.code || "";
-
-      const copyCode = document.createElement("button");
-      copyCode.className = "copy";
-      copyCode.textContent = "复制卡密";
-      copyCode.onclick = ()=>copyText(card.code || "");
-
+    const response=await fetch(FUNCTION_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON_KEY,"Authorization":"Bearer "+SUPABASE_ANON_KEY,"x-admin-key":key},body:JSON.stringify({order_no:orderNo})});
+    const data=await response.json();
+    if(!response.ok||data.ok===false)throw new Error(data.error||("请求失败，HTTP "+response.status));
+    message.textContent="处理成功！订单状态："+(data.status||"未知")+"\n订单号："+(data.order_no||orderNo)+"\n重复处理："+(data.already_processed?"是":"否");
+    (data.cards||[]).forEach((card,index)=>{
+      const box=document.createElement("div");box.className="cardbox";
+      const codeLabel=document.createElement("strong");codeLabel.textContent="卡密 "+(index+1);
+      const code=document.createElement("span");code.textContent=card.code||"";
+      const copyCode=document.createElement("button");copyCode.className="copy";copyCode.textContent="复制卡密";copyCode.onclick=()=>copyText(card.code||"");
       box.append(codeLabel,code,copyCode);
-
-      if(card.card_password){
-        const passLabel = document.createElement("strong");
-        passLabel.style.marginTop = "14px";
-        passLabel.textContent = "卡密密码";
-
-        const pass = document.createElement("span");
-        pass.textContent = card.card_password;
-
-        const copyPass = document.createElement("button");
-        copyPass.className = "copy";
-        copyPass.textContent = "复制密码";
-        copyPass.onclick = ()=>copyText(card.card_password);
-
-        box.append(passLabel,pass,copyPass);
-      }
-
+      if(card.card_password){const passLabel=document.createElement("strong");passLabel.textContent="卡密密码";const pass=document.createElement("span");pass.textContent=card.card_password;const copyPass=document.createElement("button");copyPass.className="copy";copyPass.textContent="复制密码";copyPass.onclick=()=>copyText(card.card_password);box.append(passLabel,pass,copyPass);}
       cardsBox.appendChild(box);
     });
-
-    resultBox.style.display = "block";
-
-    if(!data.cards || data.cards.length === 0){
-      message.textContent += "\n该订单没有返回卡密，请检查订单记录。";
-    }
-
-  }catch(error){
-    message.textContent = "处理失败："+error.message;
-  }finally{
-    button.disabled = false;
-  }
+    resultBox.style.display="block";
+    if(!data.cards||data.cards.length===0)message.textContent+="\n该订单没有返回卡密，请检查订单记录。";
+  }catch(error){message.textContent="处理失败："+error.message+"。如果出现 401/403，请检查函数的 JWT 验证设置；如果出现网络错误，请检查 CORS。";}
+  finally{button.disabled=false;}
 }
-
-async function copyText(value){
-  try{
-    await navigator.clipboard.writeText(value);
-    alert("复制成功");
-  }catch{
-    alert("复制失败，请手动选择并复制");
-  }
-}
+async function copyText(value){try{await navigator.clipboard.writeText(value);alert("复制成功");}catch{alert("复制失败，请手动选择并复制");}}
 </script>
 </body>
 </html>
